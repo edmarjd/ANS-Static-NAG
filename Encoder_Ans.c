@@ -14,7 +14,7 @@
 
 /* Tamanho de bloco — usar -DBLOCK_SIZE=N na compilação */
 #ifndef BLOCK_SIZE
-#define BLOCK_SIZE 8000
+#define BLOCK_SIZE 10000
 #endif
 
 /*
@@ -224,6 +224,7 @@ typedef struct {
   uint8_t cfg0;
   uint8_t cfg1;
   uint32_t blk_bytes;
+  uint32_t bits_used; /* bits escritos no bloco (com estado e stop) */
   size_t offset;
 } BlockMeta;
 
@@ -360,6 +361,7 @@ void process_file(const char *filename) {
     block_metas[b].cfg0 = (uint8_t)cfg0;
     block_metas[b].cfg1 = (uint8_t)cfg1;
     block_metas[b].blk_bytes = blk_bytes;
+    block_metas[b].bits_used = (uint32_t)bs.total_bits_written;
     block_metas[b].offset = total_tans_payload;
 
     total_tans_payload += blk_bytes;
@@ -427,6 +429,31 @@ void process_file(const char *filename) {
   printf("Total transmitido : %zu bytes  (%zu bits)\n", final_total_bytes,
          final_total_bytes * 8);
   printf("Taxa de compressão: %.2f%%\n", taxa);
+  {
+    /* Detalhamento em bits (usado pelo relatório do Bit_Planes.py) */
+    long long ov_bits, est_bits = 0, pad_bits, bitstream_bits;
+    if (mode == 1) {
+      long long used = 0, alloc = 0;
+      for (uint32_t b = 0; b < num_blocks; b++) {
+        used += block_metas[b].bits_used;
+        alloc += (long long)block_metas[b].blk_bytes * 8;
+      }
+      ov_bits = (10 + (long long)num_blocks * 6) * 8;
+      est_bits = (long long)num_blocks * (FLUSH_BITS + 1);
+      pad_bits = alloc - used;
+      bitstream_bits = used - est_bits;
+    } else {
+      ov_bits = 10 * 8;
+      pad_bits = (long long)raw_payload_bytes * 8 - symbol_count;
+      bitstream_bits = symbol_count;
+    }
+    printf("Blocos tANS       : %u\n", mode == 1 ? num_blocks : 0);
+    printf("Overhead (bits)   : %lld\n", ov_bits);
+    printf("Preenchimento (bits): %lld\n", pad_bits);
+    printf("Estado (bits)     : %lld\n", est_bits);
+    printf("Bitstream (bits)  : %lld\n", bitstream_bits);
+    printf("Comprimido (bits) : %zu\n", final_total_bytes * 8);
+  }
   printf("Arquivo gerado    : %s\n", output_filename);
   printf("====================================================================="
          "===\n");

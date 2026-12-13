@@ -15,7 +15,7 @@
 
 /* Tamanho de bloco — sincronizado com Encoder */
 #ifndef BLOCK_SIZE
-#define BLOCK_SIZE 8000
+#define BLOCK_SIZE 10000
 #endif
 
 /*

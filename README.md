@@ -118,3 +118,5 @@ Diferente da versão primária em C ou das primitivas anteriores, os scripts Pyt
 
 cd ~/Documentos/Vitech/Projeto-ANS-main
 python3 run_all.py
+
+python3 "ANS-Streaming Encoder.py" --gerar-tabelas && gcc -O2 Encoder_Ans.c -o encoder -lm && gcc -O2 Decoder.c -o decoder && python3 Bit_Planes.py Kodak/kodim19.png
